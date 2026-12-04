@@ -16,7 +16,7 @@ using WebAppAPI.Persistence.Services;
 
 namespace WebAppAPI.Persistence
 {
-    public static class ServiceRegistration
+    public static class DependencyInjection
     {
         public static void AddPersistenceServices(this IServiceCollection services, IConfiguration configuration)
         {

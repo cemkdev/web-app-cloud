@@ -4,7 +4,7 @@ using WebAppAPI.SignalR.HubServices;
 
 namespace WebAppAPI.SignalR
 {
-    public static class ServiceRegistration
+    public static class DependencyInjection
     {
         public static void AddSignalRServices(this IServiceCollection collection)
         {

@@ -1,4 +1,4 @@
-﻿namespace WebAppAPI.Application.Features.Products.Commands.UpdateProduct.DTOs
+﻿namespace WebAppAPI.Application.Features.Products.Commands.UpdateProduct
 {
     public sealed class UpdateProductDto
     {

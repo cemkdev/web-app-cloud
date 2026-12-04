@@ -1,4 +1,4 @@
-﻿namespace WebAppAPI.Application.Features.Users.Commands.CreateUser.DTOs
+﻿namespace WebAppAPI.Application.Features.Users.Commands.CreateUser
 {
     public sealed class CreateUserDto
     {

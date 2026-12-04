@@ -1,8 +1,8 @@
 ﻿using WebAppAPI.Application.Enums;
-using WebAppAPI.Application.Features.Users.Commands.AssignRoleToUser.DTOs;
-using WebAppAPI.Application.Features.Users.Commands.CreateUser.DTOs;
-using WebAppAPI.Application.Features.Users.Commands.UpdatePassword.DTOs;
-using WebAppAPI.Application.Features.Users.Queries.GetAllUsers.DTOs;
+using WebAppAPI.Application.Features.Users.Commands.AssignRoleToUser;
+using WebAppAPI.Application.Features.Users.Commands.CreateUser;
+using WebAppAPI.Application.Features.Users.Commands.UpdatePassword;
+using WebAppAPI.Application.Features.Users.Queries.GetAllUsers;
 
 namespace WebAppAPI.Application.Abstractions.Services
 {

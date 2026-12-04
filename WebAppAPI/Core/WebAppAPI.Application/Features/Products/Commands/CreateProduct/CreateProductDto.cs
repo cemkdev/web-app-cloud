@@ -1,12 +1,11 @@
-﻿namespace WebAppAPI.Application.Features.Products.Queries.GetProductById.DTOs
+﻿namespace WebAppAPI.Application.Features.Products.Commands.CreateProduct
 {
-    public sealed class ProductByIdDto
+    public sealed class CreateProductDto
     {
         public required string Name { get; init; }
         public required int Stock { get; init; }
         public required float Price { get; init; }
         public required string Title { get; init; }
         public required string Description { get; init; }
-        public float? Rating { get; init; }
     }
 }

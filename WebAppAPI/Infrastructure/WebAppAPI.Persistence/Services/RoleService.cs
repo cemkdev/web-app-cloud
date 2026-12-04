@@ -2,8 +2,8 @@
 using Microsoft.EntityFrameworkCore;
 using WebAppAPI.Application.Abstractions.Services;
 using WebAppAPI.Application.Consts;
-using WebAppAPI.Application.Features.Roles.Commands.CreateRole.DTOs;
-using WebAppAPI.Application.Features.Roles.Commands.UpdateRole.DTOs;
+using WebAppAPI.Application.Features.Roles.Commands.CreateRole;
+using WebAppAPI.Application.Features.Roles.Commands.UpdateRole;
 using WebAppAPI.Application.Features.Roles.DTOs;
 using WebAppAPI.Domain.Entities.Identity;
 

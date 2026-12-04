@@ -3,7 +3,7 @@ using System.Reflection;
 
 namespace WebAppAPI.Application
 {
-    public static class ServiceRegistration
+    public static class DependencyInjection
     {
         public static void AddApplicationServices(this IServiceCollection collection)
         {

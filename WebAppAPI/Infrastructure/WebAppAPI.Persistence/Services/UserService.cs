@@ -4,10 +4,10 @@ using WebAppAPI.Application.Abstractions.Services;
 using WebAppAPI.Application.Consts;
 using WebAppAPI.Application.Enums;
 using WebAppAPI.Application.Exceptions;
-using WebAppAPI.Application.Features.Users.Commands.AssignRoleToUser.DTOs;
-using WebAppAPI.Application.Features.Users.Commands.CreateUser.DTOs;
-using WebAppAPI.Application.Features.Users.Commands.UpdatePassword.DTOs;
-using WebAppAPI.Application.Features.Users.Queries.GetAllUsers.DTOs;
+using WebAppAPI.Application.Features.Users.Commands.AssignRoleToUser;
+using WebAppAPI.Application.Features.Users.Commands.CreateUser;
+using WebAppAPI.Application.Features.Users.Commands.UpdatePassword;
+using WebAppAPI.Application.Features.Users.Queries.GetAllUsers;
 using WebAppAPI.Application.Helpers;
 using WebAppAPI.Domain.Entities.Identity;
 

@@ -1,6 +1,5 @@
 ﻿using MediatR;
 using WebAppAPI.Application.Abstractions.Services;
-using WebAppAPI.Application.Features.Roles.Commands.UpdateRole.DTOs;
 
 namespace WebAppAPI.Application.Features.Roles.Commands.UpdateRole
 {

@@ -1,6 +1,4 @@
-﻿using WebAppAPI.Application.Features.Users.Queries.GetAllUsers.DTOs;
-
-namespace WebAppAPI.Application.Features.Users.Queries.GetAllUsers
+﻿namespace WebAppAPI.Application.Features.Users.Queries.GetAllUsers
 {
     public sealed class GetAllUsersQueryResponse
     {

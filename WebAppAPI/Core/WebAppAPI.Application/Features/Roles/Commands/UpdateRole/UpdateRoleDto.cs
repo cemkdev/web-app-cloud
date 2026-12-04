@@ -1,4 +1,4 @@
-﻿namespace WebAppAPI.Application.Features.Roles.Commands.UpdateRole.DTOs
+﻿namespace WebAppAPI.Application.Features.Roles.Commands.UpdateRole
 {
     public sealed class UpdateRoleDto
     {

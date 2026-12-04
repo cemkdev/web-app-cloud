@@ -1,4 +1,4 @@
-﻿namespace WebAppAPI.Application.Features.Users.Commands.AssignRoleToUser.DTOs
+﻿namespace WebAppAPI.Application.Features.Users.Commands.AssignRoleToUser
 {
     public sealed class AssignRolesToUserDto
     {

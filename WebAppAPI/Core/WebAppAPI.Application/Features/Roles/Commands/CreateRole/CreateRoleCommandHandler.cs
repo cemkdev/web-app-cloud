@@ -1,6 +1,5 @@
 ﻿using MediatR;
 using WebAppAPI.Application.Abstractions.Services;
-using WebAppAPI.Application.Features.Roles.Commands.CreateRole.DTOs;
 
 namespace WebAppAPI.Application.Features.Roles.Commands.CreateRole
 {

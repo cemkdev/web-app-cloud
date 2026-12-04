@@ -1,65 +1,161 @@
+
 import { Inject, Injectable } from '@angular/core';
-import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
+import {
+  HubConnection,
+  HubConnectionBuilder,
+  HubConnectionState
+} from '@microsoft/signalr';
+
+interface HubSession {
+  connection: HubConnection;
+  startPromise?: Promise<void>;
+  retryTimer?: ReturnType<typeof setTimeout>;
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class SignalRService {
 
-  constructor(@Inject("baseSignalRUrl") private baseSignalRUrl: string) { }
+  private readonly sessions = new Map<string, HubSession>();
+  private readonly retryDelayMs = 2000;
 
-  //////// Bunlar Microsoft'un da sitesinde "ASP.NET Core SignalR JavaScript istemcisi" başlığında yer alıyor. Aslında direkt uygulanıyor sayılır oradaki bilgiler.
+  constructor(@Inject('baseSignalRUrl') private baseSignalRUrl: string) { }
 
-  // connection'ı tutacağımız field. HubConnection türünden.
-  // private _connection: HubConnection;
-  // get connection(): HubConnection { // Burada da dışarı açtık.
-  //   return this._connection;
-  // }
+  private getOrCreate(hubUrl: string): HubSession {
+    const existing = this.sessions.get(hubUrl);
 
-  // Başlatılmış bir hub dönecek.
-  start(hubUrl: string) {
-    hubUrl = this.baseSignalRUrl + hubUrl;
+    if (existing) {
+      return existing;
+    }
 
-    // Öncelikle bir Hub oluşturmamız gerekiyor.
-    // Bu builder bizim Hub'ı oluşturmamızı sağlaycak olan builder.
-    // Yani bizim server'daki Hub ile bağlantı kuracak olan javascript'teki Hub'ı oluşturabilmemiz için bizim burada HubConnectionBuilder nesnesi oluşturmamız lazım.
-    const builder: HubConnectionBuilder = new HubConnectionBuilder();
-    // Bu builder üzerinden bizim bir tane hub yani HubConnection oluşturmamız lazım.
-    const hubConnection: HubConnection = builder.withUrl(hubUrl)
+    const connection = new HubConnectionBuilder()
+      .withUrl(this.baseSignalRUrl + hubUrl)
       .withAutomaticReconnect()
       .build();
-    // Connection'ı başlatıyoruz.
-    hubConnection.start()
-      .then(() => console.log("Connected")) // Bağlantı gerçekleştirildiyse...
-      .catch(error => setTimeout(() => this.start(hubUrl), 2000)); // Bağlantı gerçekleştirilemediyse, 2 sn'de bir tekrar start'ı tetikle(recursive) ki bağlantı gelir gelmez yeniden start olsun.
-    // Whatsapp'ın wifi gelince çat diye tüm mesajları alması gibi. O da wifi yokken arkada sürekli olarak kontrol ediyor.
 
-    // if'in dışında ekstradan işlemlerimiz olacak. Ne gibi?
-    // Gün gelecek, kurulan bu bağlantı kopacak ya da bu bağlantı koptuktan sonra kurulma süreci olacak.
-    // Bağlantıyı tekrardan kurmaya çalışacağız. Ya da bu bağlantıyı tekrardan kurmaya çalışırken, bağlantı ister istemez kopacak ve kurulamayacak.
-    // Bunun gibi durumları yönetmek isteyebiliriz. Bunun için;
-    // --- if'in dışında artık _connection varmış gibi düüşünüyorum.
-    hubConnection.onreconnected(connectionId => console.log("Reconnected."));
-    hubConnection.onreconnecting(error => console.log("Reconnecting error!")); // Bu da kopan bağlantının tekrardan bağlanma sürecinde olduğunu ifade ediyor ve bir hata alırsan da buna yönelik bir işlem gerçekleştirebiliyorsun callback fonk. ile. Biz burada sadece console'a bastırdık durumu.
-    hubConnection.onclose(error => console.log("Close reconnection.")); // Tekrardan bağlantı kurmaya çalıştın ve kuramadın. Burada bir hata verecek ve buna istinaden çalışmanı yapman gerekecek.
+    const session: HubSession = { connection };
 
-    return hubConnection;
+    connection.onreconnecting(error => {
+      console.warn(`SignalR reconnecting: ${hubUrl}`, error);
+    });
+
+    connection.onreconnected(() => {
+      console.log(`SignalR reconnected: ${hubUrl}`);
+    });
+
+    connection.onclose(error => {
+      if (this.sessions.get(hubUrl) !== session) {
+        return;
+      }
+
+      console.warn(`SignalR disconnected: ${hubUrl}`, error);
+      this.scheduleRetry(hubUrl, session);
+    });
+
+    this.sessions.set(hubUrl, session);
+
+    return session;
   }
 
-  // SignalR üzerinden herhangi bir client'ın, diğer client'lara mesaj gönderme ihtiyacı olursa, invoke'u kullanma durumu söz konusu olabilir.
-  // Bir event fırlatmak gibi düşünebiliriz.
-  // Buradan yazıyorum ve enter'a basıyorum ve bu method tetikleniyor ve karşı tarafa mesaj düşüyor.
-  // Backend'de hangi fonksiyona bir mesaj göndereceksem bu fonksiyonun ismini burada parametreden almamız lazım.
-  // Baya api'daki "ProductAddedMessageAsync()" method'una karşılık gelecek buradaki parametre karşıladığımız isim.
-  invoke(hubUrl: string, procedureName: string, message: any, successCallback?: (value) => void, errorCallback?: (error) => void) {
-    this.start(hubUrl).invoke(procedureName, message)
-      .then(successCallback)
-      .catch(errorCallback);
+  start(hubUrl: string): void {
+    const session = this.getOrCreate(hubUrl);
+
+    if (session.retryTimer) {
+      clearTimeout(session.retryTimer);
+      session.retryTimer = undefined;
+    }
+
+    if (
+      session.startPromise ||
+      session.connection.state !== HubConnectionState.Disconnected
+    ) {
+      return;
+    }
+
+    session.startPromise = session.connection.start()
+      .then(() => {
+        if (this.sessions.get(hubUrl) === session) {
+          console.log(`SignalR connected: ${hubUrl}`);
+        }
+      })
+      .catch(error => {
+        if (this.sessions.get(hubUrl) === session) {
+          console.warn(`SignalR connection failed: ${hubUrl}`, error);
+          this.scheduleRetry(hubUrl, session);
+        }
+      })
+      .finally(() => {
+        session.startPromise = undefined;
+      });
   }
 
-  // Server'dan gelecek olan anlık mesajların hepsini runtime'da yakalamamızı sağlaycak olan temel alıcı fonksiyonları tanımlamızı sağlayan bir fonk.
-  // Client olarak ben tetikleneceksem, bana bir mesaj gelecekse, hangi event tetiklenecekse onu buradan tetikliyor olacağım.
-  on(hubUrl: string, procedureName: string, callBack: (...message: any) => void) {
-    this.start(hubUrl).on(procedureName, callBack);
+  private scheduleRetry(hubUrl: string, session: HubSession): void {
+    if (
+      this.sessions.get(hubUrl) !== session ||
+      session.retryTimer
+    ) {
+      return;
+    }
+
+    session.retryTimer = setTimeout(() => {
+      session.retryTimer = undefined;
+
+      if (this.sessions.get(hubUrl) === session) {
+        this.start(hubUrl);
+      }
+    }, this.retryDelayMs);
+  }
+
+  on(
+    hubUrl: string,
+    procedureName: string,
+    callback: (...args: any[]) => void
+  ): void {
+    const session = this.getOrCreate(hubUrl);
+
+    session.connection.off(procedureName);
+    session.connection.on(procedureName, callback);
+
+    this.start(hubUrl);
+  }
+
+  invoke(
+    hubUrl: string,
+    procedureName: string,
+    message: any,
+    successCallback?: (value: any) => void,
+    errorCallback?: (error: any) => void
+  ): void {
+    const session = this.getOrCreate(hubUrl);
+
+    this.start(hubUrl);
+
+    const startPromise = session.startPromise ?? Promise.resolve();
+
+    void startPromise
+      .then(() => session.connection.invoke(procedureName, message))
+      .then(result => successCallback?.(result))
+      .catch(error => {
+        if (errorCallback) {
+          errorCallback(error);
+        } else {
+          console.error(`SignalR invoke failed: ${hubUrl}`, error);
+        }
+      });
+  }
+
+  stopAll(): void {
+    for (const [hubUrl, session] of this.sessions) {
+      this.sessions.delete(hubUrl);
+
+      if (session.retryTimer) {
+        clearTimeout(session.retryTimer);
+      }
+
+      void session.connection.stop().catch(error => {
+        console.warn(`SignalR stop failed: ${hubUrl}`, error);
+      });
+    }
   }
 }

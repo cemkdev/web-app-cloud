@@ -1,4 +1,4 @@
-﻿namespace WebAppAPI.Application.Features.Roles.Commands.CreateRole.DTOs
+﻿namespace WebAppAPI.Application.Features.Roles.Commands.CreateRole
 {
     public sealed class CreateRoleDto
     {

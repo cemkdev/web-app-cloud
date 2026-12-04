@@ -36,10 +36,10 @@ namespace WebAppAPI.API.Controllers
         }
 
         [HttpPost("update-password")]
-        public async Task<ActionResult<UpdatePasswordCommandResponse>> UpdatePassword([FromBody] UpdatePasswordCommandRequest request, CancellationToken cancellationToken)
+        public async Task<ActionResult> UpdatePassword([FromBody] UpdatePasswordCommandRequest request, CancellationToken cancellationToken)
         {
-            UpdatePasswordCommandResponse response = await _mediator.Send(request, cancellationToken);
-            return Ok(response);
+            await _mediator.Send(request, cancellationToken);
+            return NoContent();
         }
 
         [HttpGet("get-roles-by-userid/{userId}")]
@@ -60,10 +60,10 @@ namespace WebAppAPI.API.Controllers
         [HttpPost("assign-role-to-user")]
         [Authorize(AuthenticationSchemes = AuthSchemes.Authenticated)]
         [AuthorizeDefinition(Menu = AuthorizeDefinitionConstants.Users, Definition = "Assign Role To User", ActionType = ActionType.Write, AdminOnly = true)]
-        public async Task<ActionResult<AssignRoleToUserCommandResponse>> AssignRoleToUser([FromBody] AssignRoleToUserCommandRequest request, CancellationToken cancellationToken)
+        public async Task<ActionResult> AssignRoleToUser([FromBody] AssignRoleToUserCommandRequest request, CancellationToken cancellationToken)
         {
-            AssignRoleToUserCommandResponse response = await _mediator.Send(request, cancellationToken);
-            return Ok(response);
+            await _mediator.Send(request, cancellationToken);
+            return NoContent();
         }
     }
 }

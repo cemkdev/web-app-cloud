@@ -1,10 +1,11 @@
 ﻿using WebAppAPI.Application.Abstractions.Storage.Models;
-using WebAppAPI.Application.Features.Products.Commands.CreateProduct.DTOs;
-using WebAppAPI.Application.Features.Products.Commands.UpdateProduct.DTOs;
+using WebAppAPI.Application.Features.Products.Commands.CreateProduct;
+using WebAppAPI.Application.Features.Products.Commands.UpdateProduct;
 using WebAppAPI.Application.Features.Products.DTOs;
-using WebAppAPI.Application.Features.Products.Queries.GetAllProducts.DTOs;
-using WebAppAPI.Application.Features.Products.Queries.GetProductById.DTOs;
-using WebAppAPI.Application.Features.Products.Queries.GetProductDetail.DTOs;
+using WebAppAPI.Application.Features.Products.Queries.GetAllProducts;
+using WebAppAPI.Application.Features.Products.Queries.GetProductById;
+using WebAppAPI.Application.Features.Products.Queries.GetProductDetail;
+
 namespace WebAppAPI.Application.Abstractions.Services
 {
     public interface IProductService

@@ -1,7 +1,7 @@
-﻿using WebAppAPI.Application.Features.Products.Queries.GetAllProducts.DTOs;
-using WebAppAPI.Application.Features.Products.Queries.GetProductById.DTOs;
-using WebAppAPI.Application.Features.Products.Queries.GetProductDetail.DTOs;
-using WebAppAPI.Application.Features.Products.Queries.GetQrCodeFromProduct.DTOs;
+﻿using WebAppAPI.Application.Features.Products.Queries.GetAllProducts;
+using WebAppAPI.Application.Features.Products.Queries.GetProductById;
+using WebAppAPI.Application.Features.Products.Queries.GetProductDetail;
+using WebAppAPI.Application.Features.Products.Queries.GetQrCodeFromProduct;
 using Entities = WebAppAPI.Domain.Entities;
 
 namespace WebAppAPI.Application.Repositories

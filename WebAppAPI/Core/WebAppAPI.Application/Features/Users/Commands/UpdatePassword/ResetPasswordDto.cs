@@ -1,4 +1,4 @@
-﻿namespace WebAppAPI.Application.Features.Users.Commands.UpdatePassword.DTOs
+﻿namespace WebAppAPI.Application.Features.Users.Commands.UpdatePassword
 {
     public sealed class ResetPasswordDto
     {

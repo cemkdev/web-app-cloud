@@ -12,7 +12,7 @@ using WebAppAPI.Infrastructure.Services.Token;
 
 namespace WebAppAPI.Infrastructure
 {
-    public static class ServiceRegistration
+    public static class DependencyInjection
     {
         public static void AddInfrastructureServices(this IServiceCollection serviceCollection)
         {

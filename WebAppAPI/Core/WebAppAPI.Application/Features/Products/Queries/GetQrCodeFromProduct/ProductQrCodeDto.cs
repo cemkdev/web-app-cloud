@@ -1,4 +1,4 @@
-﻿namespace WebAppAPI.Application.Features.Products.Queries.GetQrCodeFromProduct.DTOs
+﻿namespace WebAppAPI.Application.Features.Products.Queries.GetQrCodeFromProduct
 {
     public sealed class ProductQrCodeDto
     {

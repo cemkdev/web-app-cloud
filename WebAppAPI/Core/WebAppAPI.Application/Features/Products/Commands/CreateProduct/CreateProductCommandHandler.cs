@@ -1,6 +1,5 @@
 ﻿using MediatR;
 using WebAppAPI.Application.Abstractions.Services;
-using WebAppAPI.Application.Features.Products.Commands.CreateProduct.DTOs;
 using WebAppAPI.Application.Features.Products.Notifications;
 
 namespace WebAppAPI.Application.Features.Products.Commands.CreateProduct

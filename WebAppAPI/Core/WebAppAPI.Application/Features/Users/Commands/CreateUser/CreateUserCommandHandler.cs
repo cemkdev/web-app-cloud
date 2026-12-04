@@ -1,6 +1,5 @@
 ﻿using MediatR;
 using WebAppAPI.Application.Abstractions.Services;
-using WebAppAPI.Application.Features.Users.Commands.CreateUser.DTOs;
 
 namespace WebAppAPI.Application.Features.Users.Commands.CreateUser
 {

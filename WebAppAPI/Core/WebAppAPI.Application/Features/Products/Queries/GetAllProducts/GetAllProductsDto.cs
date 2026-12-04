@@ -1,4 +1,4 @@
-﻿namespace WebAppAPI.Application.Features.Products.Queries.GetAllProducts.DTOs
+﻿namespace WebAppAPI.Application.Features.Products.Queries.GetAllProducts
 {
     public sealed class GetAllProductsDto
     {

@@ -1,6 +1,5 @@
 ﻿using MediatR;
 using WebAppAPI.Application.Abstractions.Services;
-using WebAppAPI.Application.Features.Products.Queries.GetProductById.DTOs;
 
 namespace WebAppAPI.Application.Features.Products.Queries.GetProductById
 {

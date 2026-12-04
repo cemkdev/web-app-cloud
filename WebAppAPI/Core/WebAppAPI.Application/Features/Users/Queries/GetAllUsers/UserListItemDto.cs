@@ -1,4 +1,4 @@
-﻿namespace WebAppAPI.Application.Features.Users.Queries.GetAllUsers.DTOs
+﻿namespace WebAppAPI.Application.Features.Users.Queries.GetAllUsers
 {
     public sealed class UserListItemDto
     {

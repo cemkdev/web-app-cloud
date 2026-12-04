@@ -4,7 +4,7 @@ using WebAppAPI.Application.Features.Endpoints.DTOs;
 
 namespace WebAppAPI.Application.Features.Endpoints.Commands.AssignRoleEndpoint
 {
-    public sealed class AssignRoleEndpointCommandRequest : IRequest<AssignRoleEndpointCommandResponse>
+    public sealed class AssignRoleEndpointCommandRequest : IRequest
     {
         public required List<RolesEndpointsDto> RolesEndpoints { get; init; }
 

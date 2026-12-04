@@ -2,7 +2,7 @@
 
 namespace WebAppAPI.Application.Features.Auth.Commands.RefreshTokenLogin
 {
-    public sealed class RefreshTokenLoginCommandRequest : IRequest<RefreshTokenLoginCommandResponse>
+    public sealed class RefreshTokenLoginCommandRequest : IRequest
     {
     }
 }

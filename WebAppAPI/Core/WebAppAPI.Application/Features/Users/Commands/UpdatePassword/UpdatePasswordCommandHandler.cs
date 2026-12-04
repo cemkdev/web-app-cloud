@@ -1,13 +1,12 @@
 ﻿using MediatR;
 using WebAppAPI.Application.Abstractions.Services;
 using WebAppAPI.Application.Exceptions;
-using WebAppAPI.Application.Features.Users.Commands.UpdatePassword.DTOs;
 
 namespace WebAppAPI.Application.Features.Users.Commands.UpdatePassword
 {
-    public sealed class UpdatePasswordCommandHandler(IUserService userService) : IRequestHandler<UpdatePasswordCommandRequest, UpdatePasswordCommandResponse>
+    public sealed class UpdatePasswordCommandHandler(IUserService userService) : IRequestHandler<UpdatePasswordCommandRequest>
     {
-        public async Task<UpdatePasswordCommandResponse> Handle(UpdatePasswordCommandRequest request, CancellationToken cancellationToken)
+        public async Task Handle(UpdatePasswordCommandRequest request, CancellationToken cancellationToken)
         {
             if (!string.Equals(
                 request.Password,
@@ -21,8 +20,6 @@ namespace WebAppAPI.Application.Features.Users.Commands.UpdatePassword
                 ResetToken = request.ResetToken,
                 NewPassword = request.Password
             });
-
-            return new UpdatePasswordCommandResponse();
         }
     }
 }

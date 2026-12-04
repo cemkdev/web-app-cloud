@@ -28,35 +28,32 @@ namespace WebAppAPI.API.Controllers
         }
 
         [HttpPost("login")]
-        public async Task<ActionResult<LoginCommandResponse>> Login([FromBody] LoginCommandRequest request, CancellationToken cancellationToken)
+        public async Task<ActionResult> Login([FromBody] LoginCommandRequest request, CancellationToken cancellationToken)
         {
-            LoginCommandResponse response = await _mediator.Send(request, cancellationToken);
-            return Ok(response);
+            await _mediator.Send(request, cancellationToken);
+            return NoContent();
         }
 
         [HttpPost("refresh-token-login")]
         [Authorize(AuthenticationSchemes = AuthSchemes.Authenticated)]
-        public async Task<ActionResult<RefreshTokenLoginCommandResponse>> RefreshTokenLogin(CancellationToken cancellationToken)
+        public async Task<ActionResult> RefreshTokenLogin(CancellationToken cancellationToken)
         {
-            RefreshTokenLoginCommandResponse response = await _mediator.Send(
-                new RefreshTokenLoginCommandRequest(),
-                cancellationToken);
-
-            return Ok(response);
+            await _mediator.Send(new RefreshTokenLoginCommandRequest(), cancellationToken);
+            return NoContent();
         }
 
         [HttpPost("google-login")]
-        public async Task<ActionResult<GoogleLoginCommandResponse>> GoogleLogin([FromBody] GoogleLoginCommandRequest request, CancellationToken cancellationToken)
+        public async Task<ActionResult> GoogleLogin([FromBody] GoogleLoginCommandRequest request, CancellationToken cancellationToken)
         {
-            GoogleLoginCommandResponse response = await _mediator.Send(request, cancellationToken);
-            return Ok(response);
+            await _mediator.Send(request, cancellationToken);
+            return NoContent();
         }
 
         [HttpPost("facebook-login")]
-        public async Task<ActionResult<FacebookLoginCommandResponse>> FacebookLogin([FromBody] FacebookLoginCommandRequest request, CancellationToken cancellationToken)
+        public async Task<ActionResult> FacebookLogin([FromBody] FacebookLoginCommandRequest request, CancellationToken cancellationToken)
         {
-            FacebookLoginCommandResponse response = await _mediator.Send(request, cancellationToken);
-            return Ok(response);
+            await _mediator.Send(request, cancellationToken);
+            return NoContent();
         }
 
         [HttpPost("logout")]
@@ -70,11 +67,10 @@ namespace WebAppAPI.API.Controllers
         }
 
         [HttpPost("password-reset")]
-        public async Task<ActionResult<PasswordResetCommandResponse>> PasswordReset([FromBody] PasswordResetCommandRequest request, CancellationToken cancellationToken)
+        public async Task<ActionResult> PasswordReset([FromBody] PasswordResetCommandRequest request, CancellationToken cancellationToken)
         {
-            PasswordResetCommandResponse response = await _mediator.Send(request, cancellationToken);
-
-            return Ok(response);
+            await _mediator.Send(request, cancellationToken);
+            return NoContent();
         }
 
         [HttpPost("verify-reset-token")]

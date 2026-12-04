@@ -1,5 +1,5 @@
-﻿using WebAppAPI.Application.Features.Roles.Commands.CreateRole.DTOs;
-using WebAppAPI.Application.Features.Roles.Commands.UpdateRole.DTOs;
+﻿using WebAppAPI.Application.Features.Roles.Commands.CreateRole;
+using WebAppAPI.Application.Features.Roles.Commands.UpdateRole;
 using WebAppAPI.Application.Features.Roles.DTOs;
 
 namespace WebAppAPI.Application.Abstractions.Services

@@ -46,13 +46,12 @@ namespace WebAppAPI.API.Controllers
 
         [HttpPost("assign-role-endpoints")]
         [AuthorizeDefinition(Menu = AuthorizeDefinitionConstants.Endpoints, Definition = "Assign Roles to Endpoints", ActionType = ActionType.Write, AdminOnly = true)]
-        public async Task<ActionResult<AssignRoleEndpointCommandResponse>> AssignRoleEndpoints([FromBody] AssignRoleEndpointCommandRequest request, CancellationToken cancellationToken)
+        public async Task<ActionResult> AssignRoleEndpoints([FromBody] AssignRoleEndpointCommandRequest request, CancellationToken cancellationToken)
         {
             request.ApplicationType = typeof(Program);
 
-            AssignRoleEndpointCommandResponse response = await _mediator.Send(request, cancellationToken);
-
-            return Ok(response);
+            await _mediator.Send(request, cancellationToken);
+            return NoContent();
         }
 
         [HttpGet("has-access")]
