@@ -1,6 +1,8 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
+using WebAppAPI.Application.Exceptions;
 using WebAppAPI.Application.Features.Auth.Commands.FacebookLogin;
 using WebAppAPI.Application.Features.Auth.Commands.GoogleLogin;
 using WebAppAPI.Application.Features.Auth.Commands.Login;
@@ -38,8 +40,17 @@ namespace WebAppAPI.API.Controllers
         [Authorize(AuthenticationSchemes = AuthSchemes.Authenticated)]
         public async Task<ActionResult> RefreshTokenLogin(CancellationToken cancellationToken)
         {
-            await _mediator.Send(new RefreshTokenLoginCommandRequest(), cancellationToken);
-            return NoContent();
+            try
+            {
+                await _mediator.Send(new RefreshTokenLoginCommandRequest(), cancellationToken);
+                return NoContent();
+            }
+            catch (Exception ex) when (ex is AuthenticationFailedException
+                or UnauthorizedAccessException
+                or SecurityTokenExpiredException)
+            {
+                return Unauthorized();
+            }
         }
 
         [HttpPost("google-login")]

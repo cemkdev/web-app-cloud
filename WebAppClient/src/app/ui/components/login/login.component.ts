@@ -23,6 +23,7 @@ export class LoginComponent extends BaseComponent implements OnInit, AfterViewIn
   user: Promise<SocialUser>;
   googleEnabled = !!environment.googleClientId;
   facebookEnabled = !!environment.facebookClientId;
+  private loginAttempt = 0;
 
   constructor(
     private location: Location,
@@ -57,19 +58,22 @@ export class LoginComponent extends BaseComponent implements OnInit, AfterViewIn
     this.user = this.socialAuthService.signIn(GoogleLoginProvider.PROVIDER_ID);
     this.socialAuthService.authState.subscribe(async (user) => {
       if (user) {
+        const attempt = ++this.loginAttempt;
         this.showSpinner(SpinnerType.BallAtom);
 
-        await this.userAuthService.googleLogin(user, () => {
-          this.authService.identityCheck();
-          this.activatedRoute.queryParams.subscribe(params => {
-            const returnUrl: string = params["returnUrl"];
+        try {
+          await this.userAuthService.googleLogin(user, () => {
+            if (attempt !== this.loginAttempt) return;
+            this.authService.identityCheck();
+            const returnUrl = this.activatedRoute.snapshot.queryParamMap.get('returnUrl');
             if (returnUrl)
               this.router.navigate([returnUrl]);
             else
               this.goBack();
           });
-          this.hideSpinner(SpinnerType.BallAtom);
-        });
+        } finally {
+          if (attempt === this.loginAttempt) this.hideSpinner(SpinnerType.BallAtom);
+        }
       }
     });
   }
@@ -82,40 +86,46 @@ export class LoginComponent extends BaseComponent implements OnInit, AfterViewIn
 
   // Internal Login
   async onSubmit(user: UserLogin) {
+    const attempt = ++this.loginAttempt;
     this.showSpinner(SpinnerType.BallAtom);
 
-    await this.userAuthService.login(user.usernameOrEmail, user.password, () => {
-      this.authService.identityCheck();
-
-      this.activatedRoute.queryParams.subscribe(params => {
-        const returnUrl: string = params["returnUrl"];
+    try {
+      await this.userAuthService.login(user.usernameOrEmail, user.password, () => {
+        if (attempt !== this.loginAttempt) return;
+        this.authService.identityCheck();
+        const returnUrl = this.activatedRoute.snapshot.queryParamMap.get('returnUrl');
 
         if (returnUrl != null)
           this.router.navigate([returnUrl]);
         else
           this.router.navigate(["home"]);
       });
-      this.hideSpinner(SpinnerType.BallAtom);
-    });
+    } finally {
+      if (attempt === this.loginAttempt) this.hideSpinner(SpinnerType.BallAtom);
+    }
   }
 
   // Facebook Login
   facebookLogin() {
     this.socialAuthService.signIn(FacebookLoginProvider.PROVIDER_ID);
     this.socialAuthService.authState.subscribe(async (user: SocialUser) => {
+      if (!user) return;
+      const attempt = ++this.loginAttempt;
       this.showSpinner(SpinnerType.BallAtom);
 
-      await this.userAuthService.facebookLogin(user, () => {
-        this.authService.identityCheck();
-        this.activatedRoute.queryParams.subscribe(params => {
-          const returnUrl: string = params["returnUrl"];
+      try {
+        await this.userAuthService.facebookLogin(user, () => {
+          if (attempt !== this.loginAttempt) return;
+          this.authService.identityCheck();
+          const returnUrl = this.activatedRoute.snapshot.queryParamMap.get('returnUrl');
           if (returnUrl)
             this.router.navigate([returnUrl]);
           else
             this.goBack();
         });
-        this.hideSpinner(SpinnerType.BallAtom);
-      });
+      } finally {
+        if (attempt === this.loginAttempt) this.hideSpinner(SpinnerType.BallAtom);
+      }
     });
   }
 }

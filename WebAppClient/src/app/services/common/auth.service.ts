@@ -17,7 +17,7 @@ export class AuthService {
     const expiration = new Date(expirationString);
     const now = new Date();
 
-    if (now >= expiration) {
+    if (!Number.isFinite(expiration.getTime()) || now >= expiration) {
       _isAuthenticated = false;
       return;
     }

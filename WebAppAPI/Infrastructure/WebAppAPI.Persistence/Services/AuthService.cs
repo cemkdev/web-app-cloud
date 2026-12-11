@@ -113,12 +113,6 @@ namespace WebAppAPI.Persistence.Services
                 throw new AuthenticationFailedException();
 
             AccessTokenResultDto token = _tokenHandler.CreateAccessToken(user, true);
-            string newRefreshToken = _tokenHandler.CreateRefreshToken();
-
-            await UpdateRefreshTokenAsync(
-                user,
-                newRefreshToken,
-                isSilentRefresh: true);
 
             SetAccessTokenCookie(token);
 
@@ -315,24 +309,26 @@ namespace WebAppAPI.Persistence.Services
         {
             HttpContext httpContext = GetRequiredHttpContext();
 
-            string? accessToken = httpContext.Request.Cookies[AccessTokenCookieName];
+            try
+            {
+                string? accessToken = httpContext.Request.Cookies[AccessTokenCookieName];
+                ClaimsPrincipal? principal = _tokenHandler.ValidateLogoutToken(accessToken);
+                string? userId = principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            if (string.IsNullOrWhiteSpace(accessToken))
-                throw new AuthenticationFailedException();
+                if (string.IsNullOrWhiteSpace(userId))
+                    return;
 
-            string? expiredTokenUsername = _tokenHandler.GetUsernameFromExpiredToken(accessToken);
+                AppUser? user = await _userManager.FindByIdAsync(userId);
 
-            if (string.IsNullOrWhiteSpace(expiredTokenUsername))
-                throw new AuthenticationFailedException("User info could not be extracted from token.");
+                if (user is null || (user.RefreshToken is null && user.RefreshTokenEndDate is null))
+                    return;
 
-            AppUser? user = await _userManager.FindByNameAsync(expiredTokenUsername);
-
-            if (user is null)
-                throw new NotFoundUserException("User not found during logout.");
-
-            await ClearRefreshTokenAsync(user);
-
-            DeleteAccessTokenCookie();
+                await ClearRefreshTokenAsync(user);
+            }
+            finally
+            {
+                DeleteAccessTokenCookie();
+            }
         }
         #endregion
 
@@ -395,7 +391,7 @@ namespace WebAppAPI.Persistence.Services
                 BuildAccessTokenCookieOptions(token.Expiration));
         }
 
-        private async Task UpdateRefreshTokenAsync(AppUser user, string refreshToken, bool isSilentRefresh = false)
+        private async Task UpdateRefreshTokenAsync(AppUser user, string refreshToken)
         {
             ArgumentNullException.ThrowIfNull(user);
 
@@ -404,10 +400,7 @@ namespace WebAppAPI.Persistence.Services
 
             user.RefreshToken = refreshToken;
 
-            if (!isSilentRefresh)
-            {
-                user.RefreshTokenEndDate = DateTime.UtcNow.AddSeconds(_tokenExpirationOptions.RefreshToken);
-            }
+            user.RefreshTokenEndDate = DateTime.UtcNow.AddSeconds(_tokenExpirationOptions.RefreshToken);
 
             IdentityResult result = await _userManager.UpdateAsync(user);
 

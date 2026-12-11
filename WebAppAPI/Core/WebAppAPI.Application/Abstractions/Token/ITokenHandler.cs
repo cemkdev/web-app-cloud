@@ -10,6 +10,6 @@ namespace WebAppAPI.Application.Abstractions.Token
         string CreateRefreshToken();
         ClaimsPrincipal ValidateAccessToken(string accessToken);
 
-        string? GetUsernameFromExpiredToken(string token);
+        ClaimsPrincipal? ValidateLogoutToken(string? token);
     }
 }

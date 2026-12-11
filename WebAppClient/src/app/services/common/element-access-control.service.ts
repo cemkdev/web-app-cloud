@@ -8,6 +8,7 @@ import { UserService } from './models/user.service';
 })
 export class ElementAccessControlService {
   private _permissions: AssignRoleEndpoint[] = [];
+  private permissionsVersion = 0;
 
   get permissions(): AssignRoleEndpoint[] {
     return this._permissions;
@@ -23,8 +24,9 @@ export class ElementAccessControlService {
   ) { }
 
   async preloadPermissions(userId: string): Promise<void> {
-    
-    this.permissions = await this.authorizationService.getCurrentUserRoleEndpoints();
+    const version = this.permissionsVersion;
+    const permissions = await this.authorizationService.getCurrentUserRoleEndpoints();
+    if (version === this.permissionsVersion) this.permissions = permissions;
 
     // const response = await this.authorizationService.getRolesEndpoints();
     // const allRolePermissions = response.rolesEndpoints ?? response;
@@ -38,6 +40,7 @@ export class ElementAccessControlService {
   }
 
   clearPermissions(): void {
+    this.permissionsVersion++;
     this.permissions = [];
   }
 

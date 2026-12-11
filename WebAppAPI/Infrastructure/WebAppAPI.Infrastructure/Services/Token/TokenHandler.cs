@@ -73,21 +73,22 @@ namespace WebAppAPI.Infrastructure.Services.Token
             }
         }
 
-        public string? GetUsernameFromExpiredToken(string token)
+        public ClaimsPrincipal? ValidateLogoutToken(string? token)
         {
             if (string.IsNullOrWhiteSpace(token))
                 return null;
 
-            JwtSecurityTokenHandler tokenHandler = new();
-
-            if (!tokenHandler.CanReadToken(token))
-                return null;
+            // Expired access tokens may log out, but must still pass all other checks.
+            TokenValidationParameters logoutValidationParameters = _validationParameters.Clone();
+            logoutValidationParameters.ValidateLifetime = false;
 
             try
             {
-                JwtSecurityToken jwtToken = tokenHandler.ReadJwtToken(token);
-
-                return jwtToken.Claims.FirstOrDefault(claim => claim.Type == ClaimTypes.Name)?.Value;
+                return new JwtSecurityTokenHandler().ValidateToken(token, logoutValidationParameters, out _);
+            }
+            catch (SecurityTokenException)
+            {
+                return null;
             }
             catch (ArgumentException)
             {

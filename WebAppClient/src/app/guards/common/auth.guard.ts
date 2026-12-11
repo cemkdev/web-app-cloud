@@ -3,7 +3,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { CustomToastrService, ToastrMessageType, ToastrPosition } from '../../services/ui/custom-toastr.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { SpinnerType } from '../../base/base.component';
-import { _isAuthenticated, AuthService } from '../../services/common/auth.service';
+import { AuthService } from '../../services/common/auth.service';
 
 export const authGuard: CanActivateFn = async (route, state) => {
 
@@ -14,27 +14,20 @@ export const authGuard: CanActivateFn = async (route, state) => {
 
   spinner.show(SpinnerType.BallAtom);
 
-  authService.identityCheck();
+  try {
+    authService.identityCheck();
 
-  if (!_isAuthenticated) {
-
-    const url = router.url;
-    const forbiddenPaths = ['/admin'];
-    const isForbidden = forbiddenPaths.some(path => url.startsWith(path));
-    if (isForbidden) {
-      router.navigate(['/login'], {
-        queryParams: { returnUrl: url }
-      });
-    }
-    else
-      router.navigate([url]);
+    if (authService.isAuthenticated) return true;
 
     toastrService.message("Please log in to continue.", "Unauthorized Access!", {
       messageType: ToastrMessageType.Warning,
       position: ToastrPosition.TopRight
     });
-  }
 
-  spinner.hide(SpinnerType.BallAtom);
-  return true;
+    return router.createUrlTree(['/login'], {
+      queryParams: { returnUrl: state.url }
+    });
+  } finally {
+    spinner.hide(SpinnerType.BallAtom);
+  }
 };

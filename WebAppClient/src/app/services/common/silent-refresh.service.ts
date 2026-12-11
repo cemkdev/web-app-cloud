@@ -16,9 +16,9 @@ export class SilentRefreshService {
   }
 
   start() {
+    this.stop();
     this.authService.identityCheck();
     if (!_isAuthenticated) return;
-    this.stop();
 
     const refreshBeforeTime = parseInt(localStorage.getItem("refreshBeforeTime")) * 1000;
 
@@ -27,6 +27,8 @@ export class SilentRefreshService {
     const expiration = new Date(expirationStr);
 
     const expiresInMs = expiration.getTime() - Date.now();
+    if (!Number.isFinite(expiresInMs) || expiresInMs <= 0 ||
+        !Number.isFinite(refreshBeforeTime) || refreshBeforeTime <= 0) return;
     const timerDelay = expiresInMs > refreshBeforeTime ? expiresInMs - refreshBeforeTime : 0;
 
     this.timerSubscription = timer(timerDelay).subscribe(() => {

@@ -23,6 +23,13 @@ export class HttpErrorHandlerInterceptorService implements HttpInterceptor {
     const skipErrorHandler = req.headers?.has('X-Skip-Error-Handler');
 
     return next.handle(req).pipe(catchError(error => {
+      // These requests own their lifecycle errors in UserAuthService (or the resolver).
+      // In particular, a failed logout must never trigger another logout here.
+      if (/\/auth\/(refresh-token-login|logout|identity-check)\/?(?:[?#]|$)/i.test(req.url)) {
+        this.spinner.hide(SpinnerType.BallAtom);
+        return throwError(() => error);
+      }
+
       const url = this.router.url;
 
       switch (error.status) {

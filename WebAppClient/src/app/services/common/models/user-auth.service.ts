@@ -1,16 +1,16 @@
 import { Injectable } from '@angular/core';
 import { HttpClientService } from '../http-client.service';
 import { CustomToastrService, ToastrMessageType, ToastrPosition } from '../../ui/custom-toastr.service';
-import { BehaviorSubject, firstValueFrom, Observable } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, Observable, Subject, takeUntil } from 'rxjs';
 import { TokenResponse } from '../../../contracts/token/tokenResponse';
 import { SocialAuthService, SocialUser } from '@abacritt/angularx-social-login';
 import { IdentityCheck } from '../../../contracts/auth/identity_check';
 import { SilentRefreshService } from '../silent-refresh.service';
 import { Router } from '@angular/router';
-import { _isAuthenticated, AuthService } from '../auth.service';
+import { AuthService } from '../auth.service';
 import { Log_Out_Response } from '../../../contracts/auth/log_out';
 import { AuthorizationEndpointService } from './authorization-endpoint.service';
-import { HttpHeaders } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ElementAccessControlService } from '../element-access-control.service';
 import { MatDialog } from '@angular/material/dialog';
 
@@ -25,6 +25,14 @@ export class UserAuthService {
   private _userId: string;
   private isAdminSubject = new BehaviorSubject<boolean>(null);
   private _accessibleMenus: string[] = [];
+  private lifecycle = 0;
+  private loggedOut = false;
+  private cancelAuthRequests = new Subject<void>();
+  private refreshRequest: Promise<boolean> | null = null;
+  private logoutRequest: Promise<Log_Out_Response | undefined> | null = null;
+  private expirationTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private refreshRetries = 0;
 
   // GET-SET Sidebar Menu Items Info
   get accessibleMenus(): string[] {
@@ -85,101 +93,68 @@ export class UserAuthService {
 
   // Called by APP_INITIALIZER to fetch authorization-required sidebar menu items.
   async preloadAccessibleMenus(): Promise<void> {
+    const lifecycle = this.lifecycle;
     const menus = await this.authorizationEndpointService.fetchAccessibleMenus();
-    this.setAccessibleMenus(menus);
+    if (this.isCurrent(lifecycle)) this.setAccessibleMenus(menus);
   }
 
   // Internal Login
   async login(usernameOrEmail: string, password: string, callBackFunction?: () => void): Promise<any> {
+    const lifecycle = await this.beginLogin();
+    let authenticated = false;
     const observable: Observable<any | TokenResponse> = this.httpClientService.post<any | TokenResponse>({
       controller: "auth",
       action: "login"
     }, { usernameOrEmail, password });
 
-    await firstValueFrom(observable);
+    await firstValueFrom(observable.pipe(takeUntil(this.cancelAuthRequests)), { defaultValue: null });
+    if (!this.isCurrent(lifecycle)) return;
 
     await this.identityCheck(async state => {
+      if (!this.isCurrent(lifecycle)) return;
       if (state.isAuthenticated) {
         if (state.isAdmin) {
           await this.preloadAccessibleMenus();
+          if (!this.isCurrent(lifecycle)) return;
           await this.elementAccessControlService.preloadPermissions(this.userId);
+          if (!this.isCurrent(lifecycle)) return;
         }
         this.toastrService.message("You have successfully logged in.", "Welcome Back!", {
           messageType: ToastrMessageType.Success,
           position: ToastrPosition.TopRight
         });
-
-        if (state.expiration)
-          localStorage.setItem("accessTokenExpiration", state.expiration.toString());
-        if (state.refreshBeforeTime)
-          localStorage.setItem("refreshBeforeTime", state.refreshBeforeTime.toString());
-
-        const remainingTime = new Date(state.expiration).getTime() - Date.now();
-        const refreshBeforeMs = parseInt(state.refreshBeforeTime) * 1000;
-
-        if (remainingTime > refreshBeforeMs) {
-          this.silentRefreshService.start();
-        } else {
-          setTimeout(() => {
-            const url = this.router.url;
-            const forbiddenPaths = ['/admin'];
-            const isForbidden = forbiddenPaths.some(path => url.startsWith(path));
-            if (isForbidden) {
-              this.router.navigate(['/login'], {
-                queryParams: { returnUrl: url }
-              });
-            }
-            else
-              this.router.navigate([url]);
-          }, remainingTime);
-        }
+        authenticated = true;
       } else {
         this.toastrService.message("Login failed due to invalid token.", "Login Failed!", {
           messageType: ToastrMessageType.Error,
           position: ToastrPosition.TopRight
         });
       }
-      callBackFunction?.();
     });
+    if (authenticated && this.isCurrent(lifecycle)) callBackFunction?.();
   }
 
-  // Instant Identity Check
-  async identityCheck(callBackFunction?: (state) => void): Promise<void> {
+  // Callback callers (including APP_INITIALIZER) always receive a settled result.
+  async identityCheck(callBackFunction?: (state: IdentityCheck) => void | Promise<void>): Promise<void> {
+    const lifecycle = this.lifecycle;
+    let state = this.failedIdentity();
     try {
-      const observable: Observable<IdentityCheck> = this.httpClientService.get({
-        controller: "auth",
-        action: "identity-check",
-        headers: new HttpHeaders({
-          'X-Skip-Error-Handler': 'true'
-        })
-      });
-
-      const result = await firstValueFrom(observable);
-      this.setIsAdmin$(result.isAdmin);
-      this.setIsAdmin(result.isAdmin);
-      this.setUserId(result.userId);
-      this.setUsername(result.username);
-
-      callBackFunction?.(result);
+      if (this.isCurrent(lifecycle)) {
+        const result = await firstValueFrom(this.identityCheck$().pipe(takeUntil(this.cancelAuthRequests)));
+        if (this.isCurrent(lifecycle)) {
+          this.applyIdentity(result);
+          if (this.isCurrent(lifecycle)) state = result;
+        }
+      }
     } catch (error) {
-      const failedState: IdentityCheck = {
-        userId: null,
-        isAuthenticated: false,
-        username: null,
-        expiration: null,
-        refreshBeforeTime: null,
-        isAdmin: null
-      };
-
-      this.setUsername(null);
-      this.setIsAdmin(null);
-      this.setAccessibleMenus([]);
-      this.elementAccessControlService.clearPermissions();
-
-      localStorage.removeItem("accessTokenExpiration");
-
-      callBackFunction?.(failedState);
+      if (this.isCurrent(lifecycle) && (this.isAuthRejection(error) || !this.hasKnownSession())) {
+        this.clearLocalSession();
+      } else if (this.isCurrent(lifecycle)) {
+        this.ensureExpirationTimer();
+      }
+      // A failed check is not proof that a still-valid known session ended.
     }
+    await callBackFunction?.(state);
   }
 
   // Used by Resolver
@@ -198,211 +173,278 @@ export class UserAuthService {
     });
   }
 
-  // Refresh Token
-  async refreshTokenLogin(callBackFunction?: (state) => void): Promise<any> {
+  // All callers in this tab share one refresh, including its identity check.
+  refreshTokenLogin(callBackFunction?: (state: boolean) => void): Promise<boolean> {
+    if (!this.refreshRequest) {
+      if (this.loggedOut || this.logoutRequest) {
+        callBackFunction?.(false);
+        return Promise.resolve(false);
+      }
+      const lifecycle = this.lifecycle;
+      const request = this.performRefresh(lifecycle).finally(() => {
+        if (this.refreshRequest === request) this.refreshRequest = null;
+      });
+      this.refreshRequest = request;
+    }
+    return this.refreshRequest.then(state => {
+      callBackFunction?.(state);
+      return state;
+    });
+  }
+
+  private async performRefresh(lifecycle: number): Promise<boolean> {
+    this.stopRetry();
     try {
-      const observable: Observable<any> = this.httpClientService.post({
-        controller: "auth",
-        action: "refresh-token-login",
-        withCredentials: true
-      }, {});
+      await firstValueFrom(this.httpClientService.post<unknown>({
+        controller: 'auth', action: 'refresh-token-login', withCredentials: true
+      }, {}).pipe(takeUntil(this.cancelAuthRequests)));
+      if (!this.isCurrent(lifecycle)) return false;
 
-      await firstValueFrom(observable);
-
-      await this.identityCheck(state => {
-        if (state.isAuthenticated) {
-          if (state.expiration)
-            localStorage.setItem("accessTokenExpiration", state.expiration.toString());
-
-          const remainingTime = new Date(state.expiration).getTime() - Date.now();
-          const refreshBeforeMs = parseInt(state.refreshBeforeTime) * 1000;
-
-          if (remainingTime > refreshBeforeMs) {
-            this.silentRefreshService.start();
-          } else {
-            console.warn("Silent refresh skipped, last token in use.");
-
-            setTimeout(() => {
-              this.logout(() => {
-                const url = this.router.url;
-                const forbiddenPaths = ['/admin'];
-                const isForbidden = forbiddenPaths.some(path => url.startsWith(path));
-                if (isForbidden) {
-                  this.router.navigate(['/login'], {
-                    queryParams: { returnUrl: url }
-                  });
-                }
-                else
-                  this.router.navigate([url]);
-              });
-            }, remainingTime);
-          }
-
-          callBackFunction?.(true);
-        } else {
-          this.toastrService.message("Session refresh failed.", "Refresh Error", {
-            messageType: ToastrMessageType.Warning,
-            position: ToastrPosition.TopLeft
-          });
-
-          callBackFunction?.(false);
-        }
-      });
+      const state = await firstValueFrom(this.identityCheck$().pipe(takeUntil(this.cancelAuthRequests)));
+      if (!this.isCurrent(lifecycle)) return false;
+      this.applyIdentity(state, true);
+      this.refreshRetries = 0;
+      return this.isCurrent(lifecycle) && state.isAuthenticated;
     } catch (error) {
-      this.logout(() => {
-        const url = this.router.url;
-        const forbiddenPaths = ['/admin'];
-        const isForbidden = forbiddenPaths.some(path => url.startsWith(path));
-        if (isForbidden) {
-          this.router.navigate(['/login'], {
-            queryParams: { returnUrl: url }
-          });
+      if (!this.isCurrent(lifecycle)) return false;
+      if (this.isAuthRejection(error) || !this.hasKnownSession()) {
+        this.expireSession();
+      } else {
+        this.ensureExpirationTimer();
+        if (!(error instanceof HttpErrorResponse) || (error.status !== 0 && error.status < 500)) return false;
+        // Keep the known expiry, and retry at most twice without an immediate timer loop.
+        if (this.refreshRetries++ < 2) {
+          this.retryTimer = setTimeout(() => {
+            this.retryTimer = null;
+            if (this.isCurrent(lifecycle)) void this.refreshTokenLogin();
+          }, 2000);
         }
-        else
-          this.router.navigate([url]);
-      });
-
-      callBackFunction?.(false);
+      }
+      return false;
     }
   }
 
   // External Login - Google
   async googleLogin(user: SocialUser, callBackFunction?: () => void): Promise<any> {
+    const lifecycle = await this.beginLogin();
+    let authenticated = false;
     const observable: Observable<any> = this.httpClientService.post({
       controller: "auth",
       action: "google-login"
     }, user);
 
-    await firstValueFrom(observable);
+    await firstValueFrom(observable.pipe(takeUntil(this.cancelAuthRequests)), { defaultValue: null });
+    if (!this.isCurrent(lifecycle)) return;
 
     await this.identityCheck(async state => {
+      if (!this.isCurrent(lifecycle)) return;
       if (state.isAuthenticated) {
         if (state.isAdmin) {
           await this.preloadAccessibleMenus();
+          if (!this.isCurrent(lifecycle)) return;
           await this.elementAccessControlService.preloadPermissions(this.userId);
+          if (!this.isCurrent(lifecycle)) return;
         }
         this.toastrService.message("Google login has been successful.", "Successfully Logged In!", {
           messageType: ToastrMessageType.Success,
           position: ToastrPosition.BottomRight
         });
-
-        if (state.expiration)
-          localStorage.setItem("accessTokenExpiration", state.expiration.toString());
-        if (state.refreshBeforeTime)
-          localStorage.setItem("refreshBeforeTime", state.refreshBeforeTime.toString());
-
-        const remainingTime = new Date(state.expiration).getTime() - Date.now();
-        const refreshBeforeMs = parseInt(state.refreshBeforeTime) * 1000;
-
-        if (remainingTime > refreshBeforeMs) {
-          this.silentRefreshService.start();
-        } else {
-          setTimeout(() => this.logout(), remainingTime);
-        }
-
+        authenticated = true;
       } else {
         this.toastrService.message("Google login failed.", "Login Error", {
           messageType: ToastrMessageType.Error,
           position: ToastrPosition.BottomRight
         });
       }
-      callBackFunction?.();
     });
+    if (authenticated && this.isCurrent(lifecycle)) callBackFunction?.();
   }
 
   // External Login - Facebook
   async facebookLogin(user: SocialUser, callBackFunction?: () => void): Promise<any> {
+    const lifecycle = await this.beginLogin();
+    let authenticated = false;
     const observable: Observable<any> = this.httpClientService.post({
       controller: "auth",
       action: "facebook-login"
     }, user);
 
-    await firstValueFrom(observable);
+    await firstValueFrom(observable.pipe(takeUntil(this.cancelAuthRequests)), { defaultValue: null });
+    if (!this.isCurrent(lifecycle)) return;
 
     await this.identityCheck(async state => {
+      if (!this.isCurrent(lifecycle)) return;
       if (state.isAuthenticated) {
         if (state.isAdmin) {
           await this.preloadAccessibleMenus();
+          if (!this.isCurrent(lifecycle)) return;
           await this.elementAccessControlService.preloadPermissions(this.userId);
+          if (!this.isCurrent(lifecycle)) return;
         }
         this.toastrService.message("Facebook login has been successful.", "Successfully Logged In!", {
           messageType: ToastrMessageType.Success,
           position: ToastrPosition.BottomRight
         });
-
-        if (state.expiration)
-          localStorage.setItem("accessTokenExpiration", state.expiration.toString());
-        if (state.refreshBeforeTime)
-          localStorage.setItem("refreshBeforeTime", state.refreshBeforeTime.toString());
-
-        const remainingTime = new Date(state.expiration).getTime() - Date.now();
-        const refreshBeforeMs = parseInt(state.refreshBeforeTime) * 1000;
-
-        if (remainingTime > refreshBeforeMs) {
-          this.silentRefreshService.start();
-        } else {
-          setTimeout(() => this.logout(), remainingTime);
-        }
-
+        authenticated = true;
       } else {
         this.toastrService.message("Facebook login failed.", "Login Error", {
           messageType: ToastrMessageType.Error,
           position: ToastrPosition.BottomRight
         });
       }
-      callBackFunction?.();
     });
+    if (authenticated && this.isCurrent(lifecycle)) callBackFunction?.();
   }
 
-  // Logout
+  // Stop local work immediately; all concurrent callers share the server request.
   logout(callback?: (response?: Log_Out_Response) => void): Promise<void> {
-    const observable = this.httpClientService.post<Log_Out_Response>({
-      controller: 'auth',
-      action: 'logout',
-      withCredentials: true
-    }, {});
-
-    return firstValueFrom(observable)
-      .then(async response => {
-        this.silentRefreshService.stop();
-        localStorage.removeItem("accessTokenExpiration");
-
-        try {
-          await this.socialAuthService.signOut();
-        } catch (error) {
-          if ((error !== "Not logged in" && !(error && error.message === "Not logged in")) && error !== "Login providers not ready yet. Are there errors on your console?") {
-            throw error;
-          }
-        }
-
-        this.dialog.closeAll();
-        $('.modal').modal('hide');
-
-        this.setUsername(null);
-        this.setIsAdmin(null);
-        this.setAccessibleMenus([]);
-        await this.elementAccessControlService.clearPermissions();
-
-        this.authService.identityCheck();
-        callback?.(response);
-      })
-      .catch(async error => {
-        console.error("Logout failed:", error);
-
-        try {
-          await this.socialAuthService.signOut();
-        } catch (error) {
-          if ((error !== "Not logged in" && !(error && error.message === "Not logged in")) && error !== "Login providers not ready yet. Are there errors on your console?") {
-            throw error;
-          }
-        }
-
-        this.setUsername(null);
-        this.setIsAdmin(null);
-        this.setAccessibleMenus([]);
-
-        callback?.();
+    if (!this.logoutRequest) {
+      this.clearLocalSession();
+      const request = this.performLogout().finally(() => {
+        if (this.logoutRequest === request) this.logoutRequest = null;
       });
+      this.logoutRequest = request;
+    }
+    return this.logoutRequest.then(response => { callback?.(response); });
+  }
+
+  private async performLogout(): Promise<Log_Out_Response | undefined> {
+    let response: Log_Out_Response | undefined;
+    try {
+      response = await firstValueFrom(this.httpClientService.post<Log_Out_Response>({
+        controller: 'auth', action: 'logout', withCredentials: true
+      }, {}));
+    } catch (error) {
+      console.error('Logout failed:', error);
+      this.toastrService.message('Server logout could not be confirmed. Please try again.', 'Logout Error', {
+        messageType: ToastrMessageType.Warning, position: ToastrPosition.TopLeft
+      });
+    } finally {
+      try {
+        await this.socialAuthService.signOut();
+      } catch (error) {
+        // Provider logout must not interrupt local cleanup or navigation callbacks.
+        console.warn('Social provider logout did not complete.');
+      }
+      this.dialog.closeAll();
+      $('.modal').modal('hide');
+    }
+    return response;
+  }
+
+  private async beginLogin(): Promise<number> {
+    if (this.logoutRequest) await this.logoutRequest;
+    this.lifecycle++;
+    this.cancelAuthRequests.next();
+    this.stopTimers();
+    this.elementAccessControlService.clearPermissions();
+    this.refreshRequest = null;
+    this.refreshRetries = 0;
+    this.loggedOut = false;
+    return this.lifecycle;
+  }
+
+  private isCurrent(lifecycle: number): boolean {
+    return lifecycle === this.lifecycle && !this.loggedOut;
+  }
+
+  private hasKnownSession(): boolean {
+    const expiration = new Date(localStorage.getItem('accessTokenExpiration') || '').getTime();
+    return Number.isFinite(expiration) && expiration > Date.now();
+  }
+
+  private isAuthRejection(error: unknown): boolean {
+    return error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403);
+  }
+
+  private failedIdentity(): IdentityCheck {
+    return { userId: null, username: null, isAuthenticated: false,
+      expiration: null, refreshBeforeTime: null, isAdmin: null };
+  }
+
+  private applyIdentity(state: IdentityCheck, fromRefresh = false): void {
+    if (!state.isAuthenticated) {
+      this.clearLocalSession();
+      return;
+    }
+    this.setIsAdmin$(state.isAdmin);
+    this.setIsAdmin(state.isAdmin);
+    this.setUserId(state.userId);
+    this.setUsername(state.username);
+    if (this.expirationTimer === null ||
+        localStorage.getItem('accessTokenExpiration') !== state.expiration.toString()) {
+      this.scheduleSession(state, fromRefresh);
+    }
+  }
+
+  private scheduleSession(state: IdentityCheck, fromRefresh: boolean): void {
+    this.stopTimers();
+    const remaining = new Date(state.expiration).getTime() - Date.now();
+    if (!Number.isFinite(remaining) || remaining <= 0) {
+      this.expireSession();
+      return;
+    }
+    localStorage.setItem('accessTokenExpiration', state.expiration.toString());
+    localStorage.setItem('refreshBeforeTime', state.refreshBeforeTime.toString());
+    this.authService.identityCheck();
+    this.ensureExpirationTimer();
+    if (!fromRefresh || remaining > Number(state.refreshBeforeTime) * 1000) {
+      this.silentRefreshService.start();
+    }
+  }
+
+  private ensureExpirationTimer(): void {
+    if (this.expirationTimer !== null) return;
+    const remaining = new Date(localStorage.getItem('accessTokenExpiration') || '').getTime() - Date.now();
+    if (!Number.isFinite(remaining) || remaining <= 0) {
+      this.expireSession();
+      return;
+    }
+    const lifecycle = this.lifecycle;
+    this.expirationTimer = setTimeout(() => {
+      this.expirationTimer = null;
+      if (this.isCurrent(lifecycle)) this.expireSession();
+    }, remaining);
+  }
+
+  private stopRetry(): void {
+    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+  }
+
+  private stopTimers(): void {
+    this.silentRefreshService.stop();
+    this.stopRetry();
+    if (this.expirationTimer !== null) clearTimeout(this.expirationTimer);
+    this.expirationTimer = null;
+  }
+
+  private clearLocalSession(): void {
+    this.loggedOut = true;
+    this.lifecycle++;
+    this.cancelAuthRequests.next();
+    this.stopTimers();
+    this.refreshRequest = null;
+    this.refreshRetries = 0;
+    localStorage.removeItem('accessTokenExpiration');
+    localStorage.removeItem('refreshBeforeTime');
+    this.authService.identityCheck();
+    this.setUserId(null);
+    this.setUsername(null);
+    this.setIsAdmin(false);
+    this.setIsAdmin$(false);
+    this.setAccessibleMenus([]);
+    this.elementAccessControlService.clearPermissions();
+  }
+
+  private expireSession(): void {
+    this.clearLocalSession();
+    const url = this.router.url;
+    if (url.startsWith('/admin')) {
+      void this.router.navigate(['/login'], { queryParams: { returnUrl: url } });
+    } else {
+      void this.router.navigate([url]);
+    }
   }
 
   // Password Reset Request
