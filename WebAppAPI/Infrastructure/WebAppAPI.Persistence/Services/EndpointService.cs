@@ -115,37 +115,14 @@ namespace WebAppAPI.Persistence.Services
             if (rolesEndpoints.Count == 0)
                 return;
 
-            // 1. Validate role-level request structure.
+            if (rolesEndpoints.Any(role => role?.RoleEndpoints is null ||
+                role.RoleEndpoints.Any(endpoint => endpoint is null)))
+                throw new ArgumentException("Role and endpoint permission entries are required.", nameof(rolesEndpoints));
+
+            // 1. Collect the requested role IDs.
             string[] requestedRoleIds = rolesEndpoints
                                         .Select(roleEndpoints => roleEndpoints.RoleId)
                                         .ToArray();
-
-            if (requestedRoleIds.Any(string.IsNullOrWhiteSpace))
-                throw new ArgumentException("Every role permission entry must contain a valid role id.", nameof(rolesEndpoints));
-
-            if (requestedRoleIds.Distinct(StringComparer.Ordinal).Count() != requestedRoleIds.Length)
-                throw new ArgumentException("The request contains duplicate role entries.", nameof(rolesEndpoints));
-
-            foreach (RolesEndpointsDto roleEndpoints in rolesEndpoints)
-            {
-                if (roleEndpoints.RoleEndpoints is null)
-                    throw new ArgumentException($"Endpoint permissions are missing for role '{roleEndpoints.RoleId}'.", nameof(rolesEndpoints));
-
-                bool hasInvalidEndpoint = roleEndpoints.RoleEndpoints.Any(endpoint =>
-                    string.IsNullOrWhiteSpace(endpoint.MenuName) ||
-                    string.IsNullOrWhiteSpace(endpoint.EndpointCode));
-
-                if (hasInvalidEndpoint)
-                    throw new ArgumentException($"Role '{roleEndpoints.RoleId}' contains an invalid endpoint permission.", nameof(rolesEndpoints));
-
-                bool hasDuplicateEndpoint = roleEndpoints.RoleEndpoints
-                    .GroupBy(
-                        endpoint => (endpoint.MenuName, endpoint.EndpointCode))
-                    .Any(group => group.Count() > 1);
-
-                if (hasDuplicateEndpoint)
-                    throw new ArgumentException($"Role '{roleEndpoints.RoleId}' contains duplicate endpoint permissions.", nameof(rolesEndpoints));
-            }
 
             cancellationToken.ThrowIfCancellationRequested();
 

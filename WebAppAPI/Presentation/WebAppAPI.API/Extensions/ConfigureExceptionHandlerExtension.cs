@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
+﻿using FluentValidation;
+using Microsoft.AspNetCore.Diagnostics;
 using System.Net;
 using System.Net.Mime;
 using System.Text.Json;
@@ -13,10 +14,24 @@ namespace WebAppAPI.API.Extensions
             {
                 builder.Run(async context =>
                 {
+                    var contextFeature = context.Features.Get<IExceptionHandlerFeature>();
+                    if (contextFeature?.Error is ValidationException validationException)
+                    {
+                        var errors = validationException.Errors
+                            .GroupBy(error => error.PropertyName)
+                            .Select(group => KeyValuePair.Create(
+                                group.Key,
+                                group.Select(error => error.ErrorMessage).ToArray()))
+                            .ToArray();
+
+                        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                        await context.Response.WriteAsJsonAsync(errors, context.RequestAborted);
+                        return;
+                    }
+
                     context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
                     context.Response.ContentType = MediaTypeNames.Application.Json;
 
-                    var contextFeature = context.Features.Get<IExceptionHandlerFeature>();
                     if (contextFeature != null)
                     {
                         logger.LogError(contextFeature.Error.Message);

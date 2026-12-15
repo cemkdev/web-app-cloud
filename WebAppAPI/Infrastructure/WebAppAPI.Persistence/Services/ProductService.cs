@@ -53,10 +53,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task<ProductByIdDto> GetProductByIdAsync(string id, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(id))
-                throw new ArgumentException("Product id is required.", nameof(id));
-
-            if (!Guid.TryParse(id, out Guid productId))
+            if (!Guid.TryParse(id, out Guid productId) || productId == Guid.Empty)
                 throw new ArgumentException("Product id is not valid.", nameof(id));
 
             ProductByIdDto? product = await _productReadRepository.GetProductByIdAsync(productId, cancellationToken);
@@ -69,10 +66,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task<ProductDetailDto> GetProductDetailAsync(string id, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(id))
-                throw new ArgumentException("Product id is required.", nameof(id));
-
-            if (!Guid.TryParse(id, out Guid productId))
+            if (!Guid.TryParse(id, out Guid productId) || productId == Guid.Empty)
                 throw new ArgumentException("Product id is not valid.", nameof(id));
 
             ProductDetailDto? product = await _productReadRepository.GetProductDetailAsync(productId, cancellationToken);
@@ -85,10 +79,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task<IReadOnlyList<ProductImageDto>> GetProductImagesAsync(string productId, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(productId))
-                throw new ArgumentException("Product id is required.", nameof(productId));
-
-            if (!Guid.TryParse(productId, out Guid productGuid))
+            if (!Guid.TryParse(productId, out Guid productGuid) || productGuid == Guid.Empty)
                 throw new ArgumentException("Product id is not valid.", nameof(productId));
 
             bool productExists = await _productReadRepository.ExistsAsync(productGuid, cancellationToken);
@@ -116,10 +107,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task<byte[]> QrCodeFromProductAsync(string productId, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(productId))
-                throw new ArgumentException("Product id is required.", nameof(productId));
-
-            if (!Guid.TryParse(productId, out Guid productGuid))
+            if (!Guid.TryParse(productId, out Guid productGuid) || productGuid == Guid.Empty)
                 throw new ArgumentException("Product id is not valid.", nameof(productId));
 
             ProductQrCodeDto? product = await _productReadRepository.GetQrCodeDataAsync(productGuid, cancellationToken);
@@ -155,10 +143,7 @@ namespace WebAppAPI.Persistence.Services
         {
             ArgumentNullException.ThrowIfNull(product);
 
-            if (string.IsNullOrWhiteSpace(product.Id))
-                throw new ArgumentException("Product id is required.", nameof(product));
-
-            if (!Guid.TryParse(product.Id, out Guid productId))
+            if (!Guid.TryParse(product.Id, out Guid productId) || productId == Guid.Empty)
                 throw new ArgumentException("Product id is not valid.", nameof(product));
 
             Product? existingProduct = await _productReadRepository.GetByIdForUpdateAsync(productId, cancellationToken);
@@ -177,9 +162,6 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task UploadProductImagesAsync(string productId, IReadOnlyCollection<StorageUploadFile> files, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(productId))
-                throw new ArgumentException("Product id is required.", nameof(productId));
-
             ArgumentNullException.ThrowIfNull(files);
 
             if (files.Count == 0)
@@ -202,7 +184,7 @@ namespace WebAppAPI.Persistence.Services
                     throw new ArgumentException($"Product image '{file.FileName}' has an unsupported content type.", nameof(files));
             }
 
-            if (!Guid.TryParse(productId, out Guid productGuid))
+            if (!Guid.TryParse(productId, out Guid productGuid) || productGuid == Guid.Empty)
                 throw new ArgumentException("Product id is not valid.", nameof(productId));
 
             Product? product = await _productReadRepository.GetByIdAsync(productGuid, cancellationToken, tracking: true);
@@ -232,16 +214,10 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task ChangeCoverImageAsync(string productId, string imageId, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(productId))
-                throw new ArgumentException("Product id is required.", nameof(productId));
-
-            if (string.IsNullOrWhiteSpace(imageId))
-                throw new ArgumentException("Product image id is required.", nameof(imageId));
-
-            if (!Guid.TryParse(productId, out Guid productGuid))
+            if (!Guid.TryParse(productId, out Guid productGuid) || productGuid == Guid.Empty)
                 throw new ArgumentException("Product id is not valid.", nameof(productId));
 
-            if (!Guid.TryParse(imageId, out Guid imageGuid))
+            if (!Guid.TryParse(imageId, out Guid imageGuid) || imageGuid == Guid.Empty)
                 throw new ArgumentException("Product image id is not valid.", nameof(imageId));
 
             ProductImageFile? selectedImage =
@@ -266,16 +242,10 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task RemoveProductImageAsync(string productId, string imageId, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(productId))
-                throw new ArgumentException("Product id is required.", nameof(productId));
-
-            if (string.IsNullOrWhiteSpace(imageId))
-                throw new ArgumentException("Product image id is required.", nameof(imageId));
-
-            if (!Guid.TryParse(productId, out Guid productGuid))
+            if (!Guid.TryParse(productId, out Guid productGuid) || productGuid == Guid.Empty)
                 throw new ArgumentException("Product id is not valid.", nameof(productId));
 
-            if (!Guid.TryParse(imageId, out Guid imageGuid))
+            if (!Guid.TryParse(imageId, out Guid imageGuid) || imageGuid == Guid.Empty)
                 throw new ArgumentException("Product image id is not valid.", nameof(imageId));
 
             ProductImageFile? productImage = await _productImageFileReadRepository.GetByIdForProductAsync(productGuid, imageGuid, cancellationToken);
@@ -292,10 +262,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task RemoveProductAsync(string id, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(id))
-                throw new ArgumentException("Product id is required.", nameof(id));
-
-            if (!Guid.TryParse(id, out Guid productGuid))
+            if (!Guid.TryParse(id, out Guid productGuid) || productGuid == Guid.Empty)
                 throw new ArgumentException("Product id is not valid.", nameof(id));
 
             await DeleteProductsAsync([productGuid], cancellationToken);
@@ -309,10 +276,7 @@ namespace WebAppAPI.Persistence.Services
 
             foreach (string productId in productIds)
             {
-                if (string.IsNullOrWhiteSpace(productId))
-                    throw new ArgumentException("Product id is required.", nameof(productIds));
-
-                if (!Guid.TryParse(productId, out Guid productGuid))
+                if (!Guid.TryParse(productId, out Guid productGuid) || productGuid == Guid.Empty)
                     throw new ArgumentException("Product id is not valid.", nameof(productIds));
 
                 productGuids.Add(productGuid);

@@ -23,7 +23,7 @@ namespace WebAppAPI.Persistence.Repositories
             List<OrderListItemDto> orders = await query
                 .OrderByDescending(order => order.DateCreated)
                 .ThenBy(order => order.Id)
-                .Skip(page * size)
+                .Skip(checked(page * size))
                 .Take(size)
                 .Select(order => new OrderListItemDto
                 {
@@ -52,7 +52,7 @@ namespace WebAppAPI.Persistence.Repositories
             List<MyOrderListItemDto> orders = await query
                 .OrderByDescending(order => order.DateCreated)
                 .ThenBy(order => order.Id)
-                .Skip(page * size)
+                .Skip(checked(page * size))
                 .Take(size)
                 .Select(order => new MyOrderListItemDto
                 {

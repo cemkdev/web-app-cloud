@@ -118,18 +118,24 @@ namespace WebAppAPI.API.Controllers
         [AuthorizeDefinition(Menu = AuthorizeDefinitionConstants.Products, Definition = "Upload Files", ActionType = ActionType.Write, AdminOnly = true)]
         public async Task<ActionResult> Upload([FromQuery] string id, CancellationToken cancellationToken)
         {
-            List<StorageUploadFile> files = Request.Form.Files
-                .Select(file => new StorageUploadFile
-                {
-                    FileName = file.FileName,
-                    Content = file.OpenReadStream(),
-                    Length = file.Length,
-                    ContentType = file.ContentType
-                })
-                .ToList();
-
+            List<StorageUploadFile> files = [];
             try
             {
+                if (Request.HasFormContentType)
+                {
+                    IFormCollection form = await Request.ReadFormAsync(cancellationToken);
+                    foreach (IFormFile file in form.Files)
+                    {
+                        files.Add(new StorageUploadFile
+                        {
+                            FileName = file.FileName,
+                            Length = file.Length,
+                            ContentType = file.ContentType,
+                            Content = file.OpenReadStream()
+                        });
+                    }
+                }
+
                 await _mediator.Send(new UploadProductImageCommandRequest
                 {
                     Id = id,

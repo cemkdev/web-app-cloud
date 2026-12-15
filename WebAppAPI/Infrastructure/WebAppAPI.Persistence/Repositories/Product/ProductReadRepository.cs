@@ -22,7 +22,7 @@ namespace WebAppAPI.Persistence.Repositories
             List<ProductListItemDto> products = await query
                 .OrderByDescending(product => product.DateCreated)
                 .ThenBy(product => product.Id)
-                .Skip(page * size)
+                .Skip(checked(page * size))
                 .Take(size)
                 .Select(product => new ProductListItemDto
                 {

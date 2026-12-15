@@ -35,7 +35,7 @@ namespace WebAppAPI.Persistence.Services
             List<UserListItemDto> users = await usersQuery
                 .OrderBy(user => user.DateCreated)
                 .ThenBy(user => user.Id)
-                .Skip(page * size)
+                .Skip(checked(page * size))
                 .Take(size)
                 .Select(user => new UserListItemDto
                 {

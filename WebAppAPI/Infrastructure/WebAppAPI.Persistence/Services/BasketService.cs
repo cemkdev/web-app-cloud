@@ -33,10 +33,7 @@ namespace WebAppAPI.Persistence.Services
         {
             ArgumentNullException.ThrowIfNull(basketItem);
 
-            if (string.IsNullOrWhiteSpace(basketItem.ProductId))
-                throw new ArgumentException("Product id is required.", nameof(basketItem));
-
-            if (!Guid.TryParse(basketItem.ProductId, out Guid productId))
+            if (!Guid.TryParse(basketItem.ProductId, out Guid productId) || productId == Guid.Empty)
                 throw new ArgumentException("Product id is not valid.", nameof(basketItem));
 
             if (basketItem.Quantity < 1)
@@ -54,13 +51,13 @@ namespace WebAppAPI.Persistence.Services
                     productId,
                     cancellationToken);
 
-            int newQuantity = (existingBasketItem?.Quantity ?? 0) + basketItem.Quantity;
+            long newQuantity = (long)(existingBasketItem?.Quantity ?? 0) + basketItem.Quantity;
 
             if (newQuantity > product.Stock)
                 throw new InvalidOperationException("Quantity exceeds available stock.");
 
             if (existingBasketItem is not null)
-                existingBasketItem.Quantity = newQuantity;
+                existingBasketItem.Quantity = (int)newQuantity;
             else
                 await _basketItemWriteRepository.AddAsync(new BasketItem
                 {
@@ -109,10 +106,7 @@ namespace WebAppAPI.Persistence.Services
         {
             ArgumentNullException.ThrowIfNull(basketItem);
 
-            if (string.IsNullOrWhiteSpace(basketItem.BasketItemId))
-                throw new ArgumentException("Basket item id is required.", nameof(basketItem));
-
-            if (!Guid.TryParse(basketItem.BasketItemId, out Guid basketItemId))
+            if (!Guid.TryParse(basketItem.BasketItemId, out Guid basketItemId) || basketItemId == Guid.Empty)
                 throw new ArgumentException("Basket item id is not valid.", nameof(basketItem));
 
             if (basketItem.Quantity < 1)
@@ -138,10 +132,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task RemoveBasketItemAsync(string basketItemId, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(basketItemId))
-                throw new ArgumentException("Basket item id is required.", nameof(basketItemId));
-
-            if (!Guid.TryParse(basketItemId, out Guid basketItemGuid))
+            if (!Guid.TryParse(basketItemId, out Guid basketItemGuid) || basketItemGuid == Guid.Empty)
                 throw new ArgumentException("Basket item id is not valid.", nameof(basketItemId));
 
             Basket? basket = await GetActiveBasketAsync(cancellationToken);

@@ -1,9 +1,6 @@
-﻿using FluentValidation;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using WebAppAPI.API.Filters;
 using WebAppAPI.Application.Options.Client;
-using WebAppAPI.Application.Validators.Products;
-using WebAppAPI.Infrastructure.Filters;
 
 namespace WebAppAPI.API.Extensions.ServiceCollection
 {
@@ -31,16 +28,23 @@ namespace WebAppAPI.API.Extensions.ServiceCollection
 
             services.AddControllers(options =>
             {
-                options.Filters.Add<ValidationFilter>();
                 options.Filters.Add<RolePermissionFilter>();
             });
 
             services.Configure<ApiBehaviorOptions>(options =>
             {
-                options.SuppressModelStateInvalidFilter = true;
-            });
+                options.InvalidModelStateResponseFactory = context =>
+                {
+                    var errors = context.ModelState
+                        .Where(entry => entry.Value?.Errors.Count > 0)
+                        .Select(entry => KeyValuePair.Create(
+                            entry.Key,
+                            entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray()))
+                        .ToArray();
 
-            services.AddValidatorsFromAssemblyContaining<ProductCreateValidator>();
+                    return new BadRequestObjectResult(errors);
+                };
+            });
 
             services.AddEndpointsApiExplorer();
             services.AddSwaggerGen();

@@ -43,14 +43,15 @@ export class DeleteDirective {
       afterClosed: async () => {
         this.spinner.show(SpinnerType.BallAtom);
         const btn: HTMLButtonElement = this.element.nativeElement;
+        const cell = btn.closest('td');
         //await this.productService.delete(btn.parentElement.id);
         this.httpClientService.delete({
           controller: this.controller
-        }, btn.parentElement.id).subscribe(data => {
-          $(btn.parentElement.parentElement).animate({
+        }, cell.id).subscribe(data => {
+          $(cell.parentElement).animate({
             left: '100%'
           }, 500, () => {
-            $(btn.parentElement.parentElement).fadeOut(100, () => {
+            $(cell.parentElement).fadeOut(100, () => {
               this.callback.emit();
               this.alertifyService.message("Item has been successfully deleted.", {
                 dismissOthers: true,

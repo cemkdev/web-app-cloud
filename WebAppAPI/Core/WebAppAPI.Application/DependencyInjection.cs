@@ -1,5 +1,7 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
+using WebAppAPI.Application.Behaviors;
 
 namespace WebAppAPI.Application
 {
@@ -7,7 +9,14 @@ namespace WebAppAPI.Application
     {
         public static void AddApplicationServices(this IServiceCollection collection)
         {
-            collection.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
+            Assembly assembly = typeof(DependencyInjection).Assembly;
+
+            collection.AddValidatorsFromAssembly(assembly);
+            collection.AddMediatR(cfg =>
+            {
+                cfg.RegisterServicesFromAssembly(assembly);
+                cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            });
         }
     }
 }

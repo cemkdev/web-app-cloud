@@ -119,10 +119,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task<GetOrderByIdDto> GetOrderByIdAsync(string id, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(id))
-                throw new ArgumentException("Order id is required.", nameof(id));
-
-            if (!Guid.TryParse(id, out Guid orderGuid))
+            if (!Guid.TryParse(id, out Guid orderGuid) || orderGuid == Guid.Empty)
                 throw new ArgumentException("Order id is invalid.", nameof(id));
 
             GetOrderByIdDto? order = await _orderReadRepository.GetDetailByIdAsync(orderGuid, cancellationToken);
@@ -157,10 +154,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task<GetOrderCustomerByIdDto> GetOrderCustomerByIdAsync(string orderId, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(orderId))
-                throw new ArgumentException("Order id is required.", nameof(orderId));
-
-            if (!Guid.TryParse(orderId, out Guid orderGuid))
+            if (!Guid.TryParse(orderId, out Guid orderGuid) || orderGuid == Guid.Empty)
                 throw new ArgumentException("Order id is invalid.", nameof(orderId));
 
             GetOrderCustomerByIdDto? customer = await _orderReadRepository.GetCustomerByOrderIdAsync(orderGuid, cancellationToken);
@@ -173,10 +167,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task<GetMyOrderByIdDto> GetMyOrderByIdAsync(string id, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(id))
-                throw new ArgumentException("Order id is required.", nameof(id));
-
-            if (!Guid.TryParse(id, out Guid orderGuid))
+            if (!Guid.TryParse(id, out Guid orderGuid) || orderGuid == Guid.Empty)
                 throw new ArgumentException("Order id is invalid.", nameof(id));
 
             GetMyOrderByIdDto? order = await _orderReadRepository.GetDetailByIdAndUserIdAsync(orderGuid, _currentUserContext.UserId, cancellationToken);
@@ -213,10 +204,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task<OrderStatusHistoryDto> GetOrderStatusHistoryByIdAsync(string orderId, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(orderId))
-                throw new ArgumentException("Order id is required.", nameof(orderId));
-
-            if (!Guid.TryParse(orderId, out Guid orderGuid))
+            if (!Guid.TryParse(orderId, out Guid orderGuid) || orderGuid == Guid.Empty)
                 throw new ArgumentException("Order id is invalid.", nameof(orderId));
 
             int? currentStatusId = await _orderReadRepository.GetStatusIdByIdAsync(orderGuid, cancellationToken);
@@ -236,10 +224,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task<MyOrderStatusHistoryDto> GetMyOrderStatusHistoryByIdAsync(string orderId, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(orderId))
-                throw new ArgumentException("Order id is required.", nameof(orderId));
-
-            if (!Guid.TryParse(orderId, out Guid orderGuid))
+            if (!Guid.TryParse(orderId, out Guid orderGuid) || orderGuid == Guid.Empty)
                 throw new ArgumentException("Order id is invalid.", nameof(orderId));
 
             int? currentStatusId = await _orderReadRepository.GetStatusIdByIdAndUserIdAsync(orderGuid, _currentUserContext.UserId, cancellationToken);
@@ -351,7 +336,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task UpdateOrderStatusAsync(string orderId, OrderStatusEnum newStatus, CancellationToken cancellationToken)
         {
-            if (!Guid.TryParse(orderId, out Guid orderGuid))
+            if (!Guid.TryParse(orderId, out Guid orderGuid) || orderGuid == Guid.Empty)
                 throw new ArgumentException("Order id is invalid.", nameof(orderId));
 
             if (!Enum.IsDefined(newStatus))
@@ -397,10 +382,7 @@ namespace WebAppAPI.Persistence.Services
 
         public async Task DeleteOrderAsync(string id, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(id))
-                throw new ArgumentException("Order id is required.", nameof(id));
-
-            if (!Guid.TryParse(id, out Guid orderId))
+            if (!Guid.TryParse(id, out Guid orderId) || orderId == Guid.Empty)
                 throw new ArgumentException("Order id is invalid.", nameof(id));
 
             await DeleteOrderAggregateAsync([orderId], cancellationToken);
@@ -419,7 +401,7 @@ namespace WebAppAPI.Persistence.Services
 
             foreach (string id in orderIds)
             {
-                if (string.IsNullOrWhiteSpace(id) || !Guid.TryParse(id, out Guid orderId))
+                if (!Guid.TryParse(id, out Guid orderId) || orderId == Guid.Empty)
                     throw new ArgumentException($"Order id '{id}' is invalid.", nameof(ids));
 
                 parsedOrderIds.Add(orderId);
